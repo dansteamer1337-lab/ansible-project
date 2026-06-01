@@ -1,0 +1,94 @@
+---
+- name: Выполнение основного задания (пункты 2,3,4)
+  hosts: agents
+  tasks:
+    # Пункт 2: Создание файла
+    - name: 2.1 - Создать директорию /tmp/devops
+      file:
+        path: /tmp/devops
+        state: directory
+        mode: '0755'
+
+    - name: 2.2 - Создать файл с содержимым
+      copy:
+        dest: /tmp/devops/testfile.txt
+        content: |
+          ===================================
+          Файл создан Ansible
+          Дата: {{ ansible_date_time.date }}
+          Время: {{ ansible_date_time.time }}
+          Хост: {{ inventory_hostname }}
+          ===================================
+
+    - name: 2.3 - Изменить файл (добавить строку)
+      lineinfile:
+        path: /tmp/devops/testfile.txt
+        line: "Дополнительная строка - файл был изменён в процессе выполнения"
+
+    - name: 2.4 - Показать содержимое файла (для проверки)
+      command: cat /tmp/devops/testfile.txt
+      register: file_content
+      changed_when: false
+
+    - name: 2.5 - Вывести содержимое файла
+      debug:
+        msg: "Содержимое файла:\n{{ file_content.stdout }}"
+
+    # Пункт 3: Копирование файла
+    - name: 3.1 - Скопировать файл из /tmp/devops в /tmp
+      copy:
+        src: /tmp/devops/testfile.txt
+        dest: /tmp/copied_testfile.txt
+        remote_src: yes
+
+    - name: 3.2 - Проверить, что файл скопирован
+      stat:
+        path: /tmp/copied_testfile.txt
+      register: copied_file
+
+    - name: 3.3 - Результат копирования
+      debug:
+        msg: "Файл скопирован: {{ copied_file.stat.exists }}"
+
+    # Пункт 4: Вывести IP и загрузку по памяти в читабельном виде
+    - name: 4.1 - Собрать информацию о сети и памяти
+      setup:
+        gather_subset:
+          - network
+          - hardware
+
+    - name: 4.2 - Получить IP адреса
+      set_fact:
+        ip_list: "{{ ansible_all_ipv4_addresses | join(', ') }}"
+
+    - name: 4.3 - Вывести отчёт по IP и памяти
+      debug:
+        msg: |
+          
+          ╔══════════════════════════════════════════════════════════════╗
+          ║                    ОТЧЁТ ПО ХОСТУ: {{ inventory_hostname }}                    ║
+          ╠══════════════════════════════════════════════════════════════╣
+          ║  📡 IP-АДРЕСА:                                              ║
+          ║     • {{ ip_list if ip_list else '127.0.0.1 (localhost)' }}
+          ╠══════════════════════════════════════════════════════════════╣
+          ║  💾 ПАМЯТЬ (RAM):                                          ║
+          ║     • Всего:   {{ ansible_memtotal_mb }} MB                
+          ║     • Свободно: {{ ansible_memfree_mb }} MB                
+          ║     • Использовано: {{ ansible_memtotal_mb - ansible_memfree_mb }} MB             
+          ╚══════════════════════════════════════════════════════════════╝
+          
+
+    # Пункт 2 (продолжение): Удаление файла
+    - name: 2.6 - Удалить файл /tmp/devops/testfile.txt
+      file:
+        path: /tmp/devops/testfile.txt
+        state: absent
+
+    - name: 2.7 - Проверить, что файл удалён
+      stat:
+        path: /tmp/devops/testfile.txt
+      register: deleted_file
+
+    - name: 2.8 - Результат удаления
+      debug:
+        msg: "Файл удалён: {{ not deleted_file.stat.exists }}"

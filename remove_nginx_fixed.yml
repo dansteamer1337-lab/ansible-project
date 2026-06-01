@@ -1,0 +1,34 @@
+---
+- name: Удаление nginx с обработкой ошибок
+  hosts: agents
+  tasks:
+    - name: Остановить nginx
+      ansible.builtin.shell:
+        cmd: sudo systemctl stop nginx
+      ignore_errors: yes
+
+    - name: Удалить nginx
+      ansible.builtin.shell:
+        cmd: sudo apt remove nginx -y
+      register: remove_result
+      ignore_errors: yes
+
+    - name: Удалить зависимости
+      ansible.builtin.shell:
+        cmd: sudo apt autoremove -y
+      ignore_errors: yes
+
+    - name: Проверить, что nginx удалён
+      ansible.builtin.shell:
+        cmd: which nginx
+      register: nginx_check
+      ignore_errors: yes
+
+    - name: Результат удаления
+      debug:
+        msg: |
+          {% if nginx_check.stdout == "" %}
+          ✅ nginx успешно удалён с {{ inventory_hostname }}
+          {% else %}
+          ⚠️ nginx всё ещё присутствует на {{ inventory_hostname }}: {{ nginx_check.stdout }}
+          {% endif %}

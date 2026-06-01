@@ -1,0 +1,28 @@
+---
+- name: Пункт 5 - Установка программы (nginx)
+  hosts: agents
+  tasks:
+    - name: Обновить список пакетов
+      ansible.builtin.shell:
+        cmd: sudo apt update
+      register: update_result
+
+    - name: Установить nginx
+      ansible.builtin.shell:
+        cmd: sudo apt install nginx -y
+      register: install_result
+
+    - name: Запустить nginx
+      ansible.builtin.shell:
+        cmd: sudo systemctl start nginx && sudo systemctl enable nginx
+      register: start_result
+
+    - name: Проверить, что nginx установлен
+      ansible.builtin.shell:
+        cmd: nginx -v 2>&1
+      register: nginx_version
+      ignore_errors: yes
+
+    - name: Вывести результат
+      debug:
+        msg: "{{ '✅ nginx успешно установлен! Версия: ' + nginx_version.stderr if nginx_version.rc == 0 else '❌ Ошибка установки nginx' }}"

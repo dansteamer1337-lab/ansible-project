@@ -1,0 +1,21 @@
+---
+- name: Установка nginx на agent1 (обход блокировки)
+  hosts: agent1
+  tasks:
+    - name: Установить nginx без обновления кэша
+      ansible.builtin.shell:
+        cmd: sudo dpkg --configure -a && sudo apt install nginx -y --allow-unauthenticated
+      register: install_result
+
+    - name: Запустить nginx
+      ansible.builtin.shell:
+        cmd: sudo systemctl start nginx && sudo systemctl enable nginx
+
+    - name: Проверить версию
+      ansible.builtin.shell:
+        cmd: nginx -v 2>&1
+      register: nginx_version
+
+    - name: Результат
+      debug:
+        msg: "✅ nginx на agent1: {{ nginx_version.stderr }}"

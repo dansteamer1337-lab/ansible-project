@@ -1,0 +1,36 @@
+---
+- name: Пункт 6 - Удаление программы (nginx)
+  hosts: agents
+  become: yes
+  tasks:
+    - name: Остановить nginx
+      service:
+        name: nginx
+        state: stopped
+      ignore_errors: yes
+
+    - name: Удалить nginx
+      apt:
+        name: nginx
+        state: absent
+
+    - name: Удалить зависимости nginx
+      apt:
+        name: nginx-common
+        state: absent
+
+    - name: Проверить, что nginx удалён
+      command: which nginx
+      register: nginx_check
+      failed_when: false
+      changed_when: false
+
+    - name: Вывести результат
+      debug:
+        msg: "✅ nginx успешно удалён!"
+      when: nginx_check.stdout == ""
+
+    - name: Предупреждение, если nginx не удалился
+      debug:
+        msg: "⚠️ nginx всё ещё присутствует: {{ nginx_check.stdout }}"
+      when: nginx_check.stdout != ""
